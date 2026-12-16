@@ -6,11 +6,16 @@ import { makeT } from './i18n.js';
 import { COUNTRIES, REGIONS } from './data/countries.js';
 import { CITIES } from './data/cities.js';
 import { FALLBACK_RATES, FALLBACK_DATE } from './data/rates.js';
-import { HOME_PRESETS, INSURANCE } from './data/presets.js';
+import { HOME_PRESETS, INSURANCE, CARD_FEE_CHOICES, SKI_INS, AIRPORT_FOOD, PET, CARD_FEE } from './data/presets.js';
+import { CHECKED, GENERAL, ISRAEL, CITY_SOURCES } from './data/sources.js';
 import * as M from './model.js';
 
 const GROUP_ICON = { fly: 'plane', stay: 'bed', food: 'food', move: 'move', see: 'ticket', ess: 'shield', more: 'extra' };
 const MAX_SAVED = 40;
+const todayISO = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
 
 // ───────── storage ─────────
 const store = {
@@ -128,6 +133,10 @@ function whoText(t, s, short) {
   return parts.join(', ');
 }
 const arrow = (t) => (t.dir === 'rtl' ? '←' : '→');
+function whenText(t, s) {
+  if (!s.dd) return t.month(s.m);
+  return `${t.dateShort(s.dd)} – ${t.dateShort(M.addDays(s.dd, s.n))}`;
+}
 
 function buildItems(t) {
   const en = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -161,7 +170,6 @@ function lineDetail(t, l, r, money) {
     }
     case 'carryon': case 'seats': return `${t.n('n.traveler', l.qty[0][0])} × 2 × ${money(l.unit)}`;
     case 'checked': return `${t.n('n.bag', l.qty[0][0])} × 2 × ${money(l.unit)}`;
-    case 'home': return t('home.' + l.mode);
     case 'airport': return l.opt[t.lang] || t('ap.' + l.opt.kind);
     case 'local': return `${t('local.' + l.mode)}${l.mode !== 'none' ? ' · ' + t.n('n.day', l.days) : ''}`;
     case 'car': return `${t.n('n.day', l.qty[0][0])}${l.cars > 1 ? ' · ' + t.n('n.car', l.cars) : ''}`;
@@ -175,6 +183,18 @@ function lineDetail(t, l, r, money) {
     case 'insurance': return t('ins.' + l.level);
     case 'sim': return `${t('sim.' + l.type)} · ${t.n('n.line', l.qty[0][0])} × ${money(l.unit)}`;
     case 'visa': return `${t.n('n.traveler', l.qty[0][0])} × ${money(l.unit)}`;
+    case 'ski': return `${t.n('n.traveler', l.qty[0][0])} × ${t.n('n.day', l.qty[1][0])} × ${money(l.unit)}`;
+    case 'citytax': {
+      const parts = [];
+      if (l.unit > 0) parts.push(`${t.n('n.adult', l.adults)} × ${t.n('n.night', l.nights)} × ${money(l.unit)}`);
+      if (l.pct > 0) parts.push(t('q.ofStay', { pct: t.dec(l.pct, 2) }));
+      return parts.join(' + ');
+    }
+    case 'salestax': case 'tips': case 'cardfee': return `${t.dec(l.pct, 3)}% × ${money(l.base)}`;
+    case 'airportfood': return `${t.n('n.traveler', l.qty[0][0])} × 2 × ${money(l.unit)}`;
+    case 'luggage': return `${t.n('n.bag', l.qty[0][0])} × ${money(l.unit)}`;
+    case 'pets': return `${t.n('n.pet', l.qty[0][0])} × ${t.n('n.day', l.qty[1][0])} × ${money(l.unit)}`;
+    case 'home': return t('home.' + l.mode);
     default: return '';
   }
 }
@@ -187,7 +207,7 @@ function lineLabel(t, l) {
 function summaryText(t, s, r, money, url) {
   const out = [];
   out.push(`${placeName(t, r.from)} ${arrow(t)} ${placeName(t, r.to)}`);
-  out.push(`${whoText(t, s)} · ${t.n('n.night', s.n)} · ${t.month(s.m)}`);
+  out.push(`${whoText(t, s)} · ${t.n('n.night', s.n)} · ${whenText(t, s)}`);
   out.push(`${t('sum.total')}: ${money(r.total)} (${t('sum.pp', { price: money(r.perPerson) })})`);
   out.push('');
   for (const g of M.GROUPS) {
@@ -237,6 +257,7 @@ function App() {
   const [rateOv, setRateOv] = useState(() => store.get('rateov', {}) || {});
   const [saved, setSaved] = useState(() => (Array.isArray(store.get('saved', [])) ? store.get('saved', []) : []));
   const [ratesOpen, setRatesOpen] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
   const [tipBind, tipView] = useTip();
 
   const fx = useMemo(() => M.makeFx(rates.rates, rateOv), [rates, rateOv]);
@@ -263,6 +284,14 @@ function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1120' : '#0f1b33');
   }, [theme]);
   const chooseTheme = (th) => { setTheme(th); store.set('theme', th); };
+  // The sticky header changes height (it wraps on phones): keep a CSS variable in step.
+  useEffect(() => {
+    const hd = document.querySelector('.top');
+    if (!hd || !('ResizeObserver' in window)) return undefined;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', hd.offsetHeight + 'px'));
+    ro.observe(hd);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const id = setTimeout(() => {
       store.set('state', s);
@@ -289,12 +318,12 @@ function App() {
   }, []);
 
   const saveTrip = () => {
-    const name = `${placeName(t, r.from)} ${arrow(t)} ${placeName(t, r.to)}, ${t.month(s.m)}`;
+    const name = `${placeName(t, r.from)} ${arrow(t)} ${placeName(t, r.to)}, ${whenText(t, s)}`;
     setSaved((list) => [{ id: Date.now().toString(36), name, state: s, at: Date.now() }, ...list].slice(0, MAX_SAVED));
   };
   const openTrip = (st) => { setS(M.normalize(st)); setTab('plan'); window.scrollTo({ top: 0 }); };
   const hasOv = Object.keys(rateOv).length > 0;
-  const ctx = { t, s, r, fx, money, update, items, tips, tipBind, rates, hasOv, setRatesOpen, saveTrip, setTo, setFrom, swap };
+  const ctx = { t, s, r, fx, money, update, items, tips, tipBind, rates, hasOv, setRatesOpen, setQuoteOpen, saveTrip, setTo, setFrom, swap };
 
   return html`
     <a class="skip" href="#main">${t('ui.skip')}</a>
@@ -308,6 +337,8 @@ function App() {
     <${Footer} t=${t} rates=${rates} />
     <${RatesDialog} open=${ratesOpen} onClose=${() => setRatesOpen(false)} t=${t} fx=${fx} rates=${rates}
       rateOv=${rateOv} setRateOv=${setRateOv} cur=${s.cur} r=${r} />
+    <${QuoteDialog} open=${quoteOpen} onClose=${() => setQuoteOpen(false)} t=${t} s=${s} r=${r} fx=${fx} money=${money}
+      rates=${rates} hasOv=${hasOv} />
     ${tipView}
   `;
 }
@@ -369,6 +400,7 @@ function Plan(p) {
     <${Hero} ...${p} />
     <div class="plan">
       <div class="sections">
+        <${SectionNav} t=${t} r=${r} money=${p.money} />
         ${(restricted || r.to.limited) && html`<div class="alert" role="note">
           <${Icon} n="alert" size=${20} />
           <div>
@@ -414,19 +446,79 @@ function Hero({ t, s, update, items, setFrom, setTo, swap }) {
           <div class="field nights">
             <${Stepper} label=${t('f.nights')} value=${s.n} min=${1} max=${90} onChange=${(v) => update({ n: v, cr: Math.min(s.cr, v + 1) })} t=${t} compact />
           </div>
-          <div class="field month">
-            <label class="field-label" for="month">${t('f.month')}</label>
-            <div class="select-wrap">
-              <${Icon} n="calendar" size=${18} />
-              <select id="month" value=${s.m} onChange=${(e) => update({ m: +e.target.value })}>
-                ${months.map((m) => html`<option value=${m}>${t.month(m)}</option>`)}
-              </select>
-            </div>
-          </div>
+          <${WhenField} t=${t} s=${s} update=${update} months=${months} />
         </div>
       </div>
     </div>
   </section>`;
+}
+
+function WhenField({ t, s, update, months }) {
+  const today = todayISO();
+  const pickDates = () => {
+    const y = +today.slice(0, 4);
+    let dd = `${y}-${String(s.m).padStart(2, '0')}-15`;
+    if (dd < today) dd = `${y + 1}${dd.slice(4)}`;
+    update(M.withDate(dd));
+    requestAnimationFrame(() => document.getElementById('dep')?.focus());
+  };
+  if (s.dd) {
+    return html`<div class="field when">
+      <div class="field-top">
+        <label class="field-label" for="dep">${t('f.date')}</label>
+        <button type="button" class="link-btn xs" onClick=${() => update({ dd: null })}>${t('f.byMonth')}</button>
+      </div>
+      <div class="select-wrap">
+        <${Icon} n="calendar" size=${18} />
+        <input id="dep" type="date" value=${s.dd} min=${today} max="2035-12-31" aria-describedby="dep-back"
+          onChange=${(e) => update(M.withDate(e.target.value))} />
+      </div>
+      <small class="field-foot" id="dep-back">${t('f.back', { date: t.dateShort(M.addDays(s.dd, s.n)) })}</small>
+    </div>`;
+  }
+  return html`<div class="field when">
+    <div class="field-top">
+      <label class="field-label" for="month">${t('f.month')}</label>
+      <button type="button" class="link-btn xs" onClick=${pickDates}>${t('f.byDate')}</button>
+    </div>
+    <div class="select-wrap">
+      <${Icon} n="calendar" size=${18} />
+      <select id="month" value=${s.m} onChange=${(e) => update({ m: +e.target.value })}>
+        ${months.map((m) => html`<option value=${m}>${t.month(m)}</option>`)}
+      </select>
+    </div>
+  </div>`;
+}
+
+// Quick links to each part of the plan, with its running total. Highlights the part on screen.
+function SectionNav({ t, r, money }) {
+  const [cur, setCur] = useState('fly');
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return undefined;
+    const seen = new Map();
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => seen.set(e.target.id.slice(4), e.isIntersecting ? e.boundingClientRect.top : null));
+      const top = [...seen].filter(([, v]) => v != null).sort((a, b) => a[1] - b[1])[0];
+      if (top) setCur(top[0]);
+    }, { rootMargin: '-30% 0px -55% 0px' });
+    M.GROUPS.forEach((g) => { const el = document.getElementById('sec-' + g); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
+  const go = (e, g) => {
+    e.preventDefault();
+    setCur(g);
+    document.getElementById('sec-' + g)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  };
+  return html`<nav class="secnav" aria-label=${t('nav.label')}>
+    <ul>
+      ${M.GROUPS.map((g) => html`<li key=${g}>
+        <a href=${'#sec-' + g} class=${cur === g ? 'on' : ''} aria-current=${cur === g ? 'true' : undefined} onClick=${(e) => go(e, g)}>
+          <i class="sw" style=${{ background: `var(--c-${g})` }} aria-hidden="true"></i>
+          <span>${t('g.' + g)}</span><b>${money(r.groups[g])}</b>
+        </a>
+      </li>`)}
+    </ul>
+  </nav>`;
 }
 
 function Travellers({ t, s, update }) {
@@ -482,8 +574,15 @@ function FlyCard({ t, s, r, update, money }) {
     sub: fq.route ? (o.note ? o.note[t.lang] : t('fare.' + o.kind)) : t(`fareEx.${ex}.${o.id}`),
   }));
   const seats = r.people.seats;
+  const dates = s.dd ? M.tripDates(s, todayISO()) : null;
+  const lead = dates?.lead;
+  const leadKey = lead == null ? null : lead < 0 ? 'past' : lead < 14 ? 'late' : lead <= 60 ? 'mid' : 'early';
+  const leadLevel = { late: 2, mid: 1, early: 0 }[leadKey];
   return html`<${Card} g="fly" t=${t} total=${r.groups.fly} money=${money}>
     <${Note} icon="clock">${t('fly.info', { km: t.int(fq.d), h: t.dec(fq.hours, 1) })}<//>
+    ${fq.holiday && html`<${Note} icon="calendar" tone="warn">${t('fly.hol.' + fq.holiday.id, { pct: Math.round((fq.holiday.f - 1) * 100) })}<//>`}
+    ${leadKey && html`<p class="note"><${Icon} n="info" size=${16} /><span>${t('fly.lead.' + leadKey, { n: t.int(lead) })}</span>
+      ${leadLevel != null && leadLevel !== s.fl && !s.fo && html`<button type="button" class="btn sm" onClick=${() => update({ fl: leadLevel })}>${t('fly.useLevel')}</button>`}</p>`}
     <div class="field-label with-hint"><span>${fq.route ? t('fly.airline') : t('fly.fare')}</span><small>${t('fly.rt')}</small></div>
     <${Options} label=${fq.route ? t('fly.airline') : t('fly.fare')} value=${sel.id} options=${opts} onChange=${(v) => update({ fa: v })}
       cls=${opts.length === 4 ? 'cols-2' : 'cols-3'} />
@@ -494,7 +593,8 @@ function FlyCard({ t, s, r, update, money }) {
         options=${['eco', 'pre', 'bus'].map((v) => ({ v, title: t('fly.cab.' + v) }))} />
     </div>
     <div class="list">
-      <${Switch} label=${t('fly.weekend')} sub=${t('fly.weekendSub')} checked=${!!s.wk} onChange=${(v) => update({ wk: v ? 1 : 0 })} />
+      <${Switch} label=${t('fly.weekend')} sub=${s.dd ? t('fly.weekendAuto', { day: t.weekday(s.dd) }) : t('fly.weekendSub')} checked=${!!s.wk}
+        disabled=${!!s.dd} onChange=${(v) => update({ wk: v ? 1 : 0 })} />
       <${Switch} label=${t('fly.carryon')} checked=${sel.co === 0 || !!s.co} disabled=${sel.co === 0}
         sub=${sel.co > 0 ? t('fly.carryonFee', { price: money(sel.co) }) : t('fly.carryonIncl')} onChange=${(v) => update({ co: v ? 1 : 0 })} />
       <${Stepper} label=${t('fly.checked')} value=${s.ck} min=${0} max=${Math.max(10, seats * 3)} t=${t}
@@ -691,6 +791,7 @@ function SeeCard({ t, s, r, fx, update, money }) {
   <//>`;
 }
 
+const skiPrice = (cc) => { const k = SKI_INS[cc] || SKI_INS.gen; return [k.p, k.cur]; };
 function EssCard({ t, s, r, fx, update, money }) {
   const q = M.essQuote(s, r.from, r.to, fx);
   const adults = r.people.adults;
@@ -708,6 +809,10 @@ function EssCard({ t, s, r, fx, update, money }) {
     <${Sub}>${t('ins.title')}<//>
     <${Options} label=${t('ins.title')} value=${s.ins} options=${insOpts} onChange=${(x) => update({ ins: x, inso: null })} cls="cols-3" />
     ${s.sn > 0 && html`<${Note}>${t('ins.seniors')}<//>`}
+    <div class="list">
+      <${Switch} label=${t('ins.ski')} sub=${t('ins.skiSub', { price: money(fx.toUSD(...skiPrice(r.from.cc))) })} checked=${!!s.sk}
+        onChange=${(x) => update({ sk: x ? 1 : 0 })} />
+    </div>
     <${MoneyInput} label=${t('ins.override')} value=${s.inso} onChange=${(x) => update({ inso: x })} cur=${s.cur} t=${t}
       first=${[INSURANCE[r.from.cc]?.cur]} placeholder=${t.int(money.value(q.ins[s.ins]))} />
     <${Sub}>${t('sim.title')}<//>
@@ -734,7 +839,36 @@ function MoreCard({ t, s, r, fx, update, money }) {
     setForm({ ...form, n: '', v: '' });
   };
   const customLines = r.lines.filter((l) => l.key === 'custom');
+  const ln = (k) => r.lines.find((l) => l.key === k);
+  const homeCur = COUNTRIES[r.from.cc]?.cur;
+  const feeDefault = CARD_FEE[r.from.cc] ?? CARD_FEE.gen;
+  const fee = s.cf ?? feeDefault;
+  const feeChoices = [...new Set([...CARD_FEE_CHOICES, fee])].sort((a, b) => a - b);
+  const af = AIRPORT_FOOD[r.from.cc] || AIRPORT_FOOD.gen;
+  const pet = PET[r.from.cc] || PET.gen;
   return html`<${Card} g="more" t=${t} total=${r.groups.more} money=${money}>
+    <${Sub}>${t('hid.title')}<//>
+    ${r.cardFee > 0 || s.cf != null ? html`
+      <div class="field-label with-hint first"><span>${t('hid.card')}</span>
+        <small>${t('hid.cardSub', { pct: t.dec(fee, 2), cur: t.currency(r.to.lcur), price: money(ln('cardfee')?.usd || 0) })}</small></div>
+      <${Seg} label=${t('hid.card')} hideLabel value=${fee} onChange=${(v) => update({ cf: v === feeDefault ? null : v })}
+        options=${feeChoices.map((v) => ({ v, title: `${t.dec(v, 2)}%` }))} />
+      <${Note}>${r.from.cc === 'IL' ? t('hid.cardHint') : t('hid.cardHintGen')}<//>`
+    : html`<${Note}>${t('hid.cardNone')}<//>`}
+    ${r.to.stx > 0 && html`<${Note} icon="receipt">${t('hid.salestax', { pct: t.dec(r.to.stx, 3) })} ${money(ln('salestax')?.usd || 0)}<//>`}
+    <div class="list">
+      <${Switch} label=${t('hid.tips')} sub=${r.tip > 0 ? `${t('hid.tipsSub', { pct: r.tip })}${ln('tips') ? ' · ' + money(ln('tips').usd) : ''}` : t('hid.tipsNone')}
+        checked=${r.tip > 0 && !!s.tp} disabled=${r.tip === 0} onChange=${(v) => update({ tp: v ? 1 : 0 })} />
+      ${!r.flight.none && html`<${Switch} label=${t('hid.af')} sub=${t('hid.afSub', { price: money(fx.toUSD(af.p, af.cur)) })}
+        checked=${!!s.af} onChange=${(v) => update({ af: v ? 1 : 0 })} />`}
+      <${Stepper} label=${t('hid.pets')} sub=${t('hid.petsSub', { price: money(ln('pets')?.unit ?? fx.toUSD(pet.p, pet.cur)) })}
+        value=${s.pe} min=${0} max=${10} t=${t} onChange=${(v) => update({ pe: v })} />
+      <${Stepper} label=${t('hid.luggage')} sub=${t('hid.luggageSub', { price: money(10 * Math.max(0.5, r.to.pl / 100)) })}
+        value=${s.ls} min=${0} max=${20} t=${t} onChange=${(v) => update({ ls: v })} />
+    </div>
+    ${s.pe > 0 && html`<${MoneyInput} label=${t('ov.pets')} value=${s.peo} onChange=${(x) => update({ peo: x })} cur=${s.cur} t=${t}
+      first=${[homeCur]} placeholder=${t.int(money.value(fx.toUSD(pet.p, pet.cur)))} />`}
+    <${Sub}>${t('more.shop')}<//>
     <${MoneyInput} open label=${`${t('more.shop')} · ${t('more.shopSub')}`} value=${s.sh} onChange=${(x) => update({ sh: x })} cur=${s.cur} t=${t}
       first=${[r.to.lcur]} placeholder="0" />
     <${Sub}>${t('more.custom')}<//>
@@ -774,7 +908,7 @@ function MoreCard({ t, s, r, fx, update, money }) {
 }
 
 // ───────── the summary "boarding pass" ─────────
-function Pass({ t, s, r, fx, money, update, tips, tipBind, rates, hasOv, setRatesOpen, saveTrip }) {
+function Pass({ t, s, r, fx, money, update, tips, tipBind, rates, hasOv, setRatesOpen, setQuoteOpen, saveTrip }) {
   const [flash, setFlash] = useFlash();
   const groups = M.GROUPS.filter((g) => r.groups[g] >= 0.5);
   const total = r.total || 1;
@@ -790,13 +924,14 @@ function Pass({ t, s, r, fx, money, update, tips, tipBind, rates, hasOv, setRate
       case 'stay': return t('tip.stay', { name: t.lang === 'en' ? t('stay.' + tp.type).toLowerCase() : t('stay.' + tp.type) });
       case 'food': return t('tip.food' + tp.patch.fd);
       case 'airport': return t('tip.airport', { name: tp.opt[t.lang] || t('ap.' + tp.opt.kind) });
+      case 'date': return t('tip.date', { date: t.dateShort(tp.date) });
       default: return t('tip.' + tp.key);
     }
   };
   const link = () => location.href.split('#')[0] + '#t=' + M.encodeState(s);
   return html`<section class="pass" aria-labelledby="pass-title">
     <div class="pass-top">
-      <div class="pass-kicker"><span>${t('sum.pass')}</span><span>${whoText(t, s, true)} · ${t.n('n.night', s.n)} · ${t.month(s.m)}</span></div>
+      <div class="pass-kicker"><span>${t('sum.pass')}</span><span>${whoText(t, s, true)} · ${t.n('n.night', s.n)} · ${whenText(t, s)}</span></div>
       <div class="pass-route">
         <div class="pass-end"><b class="code-lg">${code(r.from)}</b><span>${placeName(t, r.from)}</span></div>
         <div class="pass-path" aria-hidden="true">
@@ -852,6 +987,8 @@ function Pass({ t, s, r, fx, money, update, tips, tipBind, rates, hasOv, setRate
           </li>`)}
         </ul>
       </div>`}
+      <button type="button" class="btn quote-btn block" onClick=${() => setQuoteOpen(true)}>
+        <${Icon} n="receipt" size=${17} />${t('q.open')}</button>
       <div class="actions">
         <button type="button" class="btn primary" onClick=${() => { saveTrip(); setFlash('save'); }}>
           <${Icon} n=${flash === 'save' ? 'check' : 'bookmark'} size=${16} />${flash === 'save' ? t('act.saved') : t('act.save')}</button>
@@ -952,6 +1089,81 @@ function RatesDialog({ open, onClose, t, fx, rates, rateOv, setRateOv, cur, r })
         <button type="submit" class="btn primary">${t('rates.done')}</button>
       </div>
     </form>
+  </dialog>`;
+}
+
+// ───────── the full price quote ─────────
+// Every line with how it is worked out, when it is paid, local money and the sources.
+function QuoteDialog({ open, onClose, t, s, r, fx, money, rates, hasOv }) {
+  const ref = useRef();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  const print = () => {
+    const root = document.documentElement;
+    root.classList.add('print-quote');
+    const done = () => { root.classList.remove('print-quote'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+    setTimeout(done, 1000);
+  };
+  const groups = M.GROUPS.filter((g) => r.groups[g] >= 0.5);
+  const localCur = r.to.lcur;
+  const showLocal = localCur !== s.cur;
+  const citySrc = CITY_SOURCES[r.to.id];
+  const sources = [...(citySrc || []), ...(r.from.cc === 'IL' ? ISRAEL : []), ...GENERAL];
+  const route = `${placeName(t, r.from)} ${arrow(t)} ${placeName(t, r.to)}`;
+  return html`<dialog ref=${ref} class="dialog quote" aria-labelledby="quote-title" onClose=${onClose} onCancel=${onClose}>
+    ${open && html`<div class="dialog-in quote-in">
+      <header class="quote-head">
+        <div>
+          <p class="quote-kicker">TripCalc · ${t('q.title')}</p>
+          <h2 id="quote-title">${route}</h2>
+          <p class="muted">${whoText(t, s)} · ${t.n('n.night', s.n)} · ${whenText(t, s)}</p>
+        </div>
+        <button type="button" class="icon-btn" aria-label=${t('q.close')} onClick=${onClose}><${Icon} n="x" size=${18} /></button>
+      </header>
+      <div class="quote-scroll">
+        <table class="qt">
+          <thead><tr>
+            <th scope="col">${t('q.item')}</th><th scope="col" class="qt-how">${t('q.how')}</th>
+            <th scope="col" class="qt-when">${t('q.when')}</th><th scope="col" class="num">${t('q.amount')}</th>
+          </tr></thead>
+          ${groups.map((g) => html`<tbody key=${g}>
+            <tr class="qt-group">
+              <th scope="rowgroup" colspan="3"><i class="sw" style=${{ background: `var(--c-${g})` }} aria-hidden="true"></i>${t('g.' + g)}</th>
+              <td class="num">${money(r.groups[g])}</td>
+            </tr>
+            ${r.lines.filter((l) => l.group === g && l.usd >= 0.5).map((l) => html`<tr>
+              <th scope="row">${lineLabel(t, l)}${l.overridden ? html` <span class="tag">${t('q.mine')}</span>` : ''}</th>
+              <td class="qt-how">${lineDetail(t, l, r, money)}</td>
+              <td class="qt-when">${l.local ? t('q.there') : t('q.before')}</td>
+              <td class="num">${money(l.usd)}${showLocal && l.fx ? html`<small>${money.in(fx.fromUSD(l.usd, localCur), localCur)}</small>` : ''}</td>
+            </tr>`)}
+          </tbody>`)}
+          <tfoot>
+            <tr class="qt-total"><th scope="row" colspan="3">${t('sum.total')}</th><td class="num">${money(r.total)}</td></tr>
+            <tr><td colspan="4" class="qt-sub">${t('sum.pp', { price: money(r.perPerson) })} · ${t('sum.pd', { price: money(r.perDay) })}
+              · ${t('sum.prepaid')}: ${money(r.total - r.localSpend)} · ${t('sum.there')}: ${money(r.localSpend)}</td></tr>
+          </tfoot>
+        </table>
+        <section class="quote-src" aria-labelledby="qs-title">
+          <h3 id="qs-title">${t('q.sources')}</h3>
+          <p class="muted">${citySrc ? t('q.checked', { date: t.date(CHECKED) }) : t('q.estimated')}</p>
+          <ul>${sources.map((x) => html`<li>${x.u ? html`<a href=${x.u} target="_blank" rel="noopener">${x.t}</a>` : x.t}</li>`)}</ul>
+          <p class="muted small">${t('q.rates')}: ${t('rates.line', { src: t('rates.' + (hasOv ? 'mine' : rates.src === 'fallback' ? 'fallback' : 'live')), date: t.date(rates.date) })}
+            · ${t('q.made', { date: t.date(todayISO()) })}</p>
+          <p class="muted small">${t('disclaimer')}</p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" onClick=${onClose}>${t('q.close')}</button>
+        <button type="button" class="btn primary" onClick=${print}><${Icon} n="print" size=${16} />${t('q.print')}</button>
+      </div>
+    </div>`}
   </dialog>`;
 }
 

@@ -1,9 +1,9 @@
-// Run with: node --test tests/
+// Run with: node --test tests/*.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULTS, normalize, encodeState, decodeState, compute, makeFx, getPlace, placeIds, originIds,
-  minPassCost, savingsTips, explore, distKm, CITY,
+  minPassCost, savingsTips, explore, distKm, CITY, holidayAt, tripDates, withDate,
 } from '../assets/js/model.js';
 import { FALLBACK_RATES } from '../assets/js/data/rates.js';
 
@@ -26,7 +26,8 @@ test('every place resolves and every destination computes to a finite, positive 
 });
 
 test('Athens, 2 adults, 4 nights, Arkia, matches the original calculator (lodging aside)', () => {
-  const s = normalize({ ...DEFAULTS, sy: 'own' });
+  // The original had no tips, airport food or card fees.
+  const s = normalize({ ...DEFAULTS, sy: 'own', tp: 0, af: 0, cf: 0 });
   const r = compute(s, fx);
   near(ils(line(r, 'flight').usd), 1550 * 2);
   near(ils(line(r, 'carryon').usd), 85 * 2 * 2);
@@ -153,4 +154,56 @@ test('explore ranks every destination with a style', () => {
   const b = explore(s, 'budget', fx, ['ath'])[0];
   const c = explore(s, 'comfort', fx, ['ath'])[0];
   assert.ok(b.total < c.total);
+});
+
+test('costs people forget: card fee, tips, airport food, sales tax, pets, luggage', () => {
+  const base = normalize({ ...DEFAULTS });
+  const r = compute(base, fx);
+  const fee = line(r, 'cardfee');
+  assert.ok(fee, 'Israeli card fee on spending in euros');
+  assert.equal(fee.pct, 3);
+  const foreign = r.lines.filter((l) => l.fx).reduce((a, l) => a + l.usd, 0);
+  near(fee.usd, foreign * 0.03, 0.01);
+  near(ils(line(r, 'airportfood').usd), 70 * 2 * 2);
+  assert.ok(line(r, 'tips').pct > 0);
+  // No card fee within one currency area
+  assert.equal(line(compute(normalize({ ...DEFAULTS, from: 'GR', to: 'rom' }), fx), 'cardfee'), undefined);
+  assert.equal(line(compute(normalize({ ...DEFAULTS, cf: 0 }), fx), 'cardfee'), undefined);
+  // US prices are before sales tax, and tips are 20%
+  const ny = compute(normalize({ ...DEFAULTS, to: 'nyc' }), fx);
+  const tax = line(ny, 'salestax');
+  near(tax.usd, tax.base * 0.08875, 0.01);
+  assert.equal(line(ny, 'tips').pct, 20);
+  // Pets at home and left luggage
+  const pets = compute(normalize({ ...DEFAULTS, pe: 2, ls: 3 }), fx);
+  near(ils(line(pets, 'pets').usd), 95 * 5 * 2);
+  assert.ok(line(pets, 'luggage').usd > 0);
+  const ski = compute(normalize({ ...DEFAULTS, sk: 1 }), fx);
+  near(line(ski, 'ski').usd, 6.4 * 5 * 2, 0.01);
+});
+
+test('exact dates: month, weekend, Israeli holidays and the date tip', () => {
+  assert.equal(holidayAt('2027-04-22')?.id, 'pesach'); // 15 Nisan 5787
+  assert.equal(holidayAt('2027-10-02')?.id, 'tishrei'); // Rosh Hashana 5788
+  assert.equal(holidayAt('2027-12-27')?.id, 'hanukkah');
+  assert.equal(holidayAt('2027-06-15'), null);
+  assert.deepEqual(withDate('2027-06-15'), { dd: '2027-06-15', m: 6, wk: 0 }); // a Tuesday
+  assert.equal(withDate('2027-06-17').wk, 1); // Thursday
+  assert.equal(withDate('nope').dd, null);
+  const s = normalize({ ...DEFAULTS, dd: '2027-04-20', n: 5 });
+  assert.equal(s.m, 4);
+  const d = tripDates(s, '2027-04-01');
+  assert.equal(d.ret, '2027-04-25');
+  assert.equal(d.lead, 19);
+  assert.equal(d.hol.id, 'pesach');
+  const pesach = compute(s, fx);
+  const after = compute(normalize({ ...DEFAULTS, dd: '2027-05-11', n: 5 }), fx);
+  assert.equal(pesach.flight.holiday.id, 'pesach');
+  assert.ok(line(pesach, 'flight').usd > line(after, 'flight').usd * 1.25, 'Pesach costs more');
+  const tips = savingsTips(s, fx);
+  const dt = tips.find((x) => x.key === 'date');
+  assert.ok(dt && dt.patch.dd !== s.dd);
+  assert.ok(!tips.some((x) => x.key === 'month'), 'no month tip once the date is fixed');
+  // Dates survive a share link
+  assert.equal(decodeState(encodeState(s)).dd, '2027-04-20');
 });

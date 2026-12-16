@@ -53,7 +53,10 @@ export function baseFare(km) {
 }
 
 // Flights from Israel cost more than the distance suggests (fewer foreign carriers).
-export const MARKET = { IL: { s: 1.3, m: 1.15, l: 1.1 } };
+// Calibrated in December 2026 against 2025 averages: Larnaca about $190, Budapest about $290
+// (lastminute.co.il index), Barcelona about $585 and Bangkok about $980 in summer 2025 (Maariv),
+// New York from about $1,300 in July (Arkia).
+export const MARKET = { IL: { s: 1.05, m: 1.1, l: 1.2 } };
 
 // Lodging season factors by month (Jan..Dec), averaging about 1.
 export const SEASONS = {
@@ -72,6 +75,10 @@ export const ORIGIN_SEASON = {
   IL:  [0.9, 0.85, 0.95, 1.15, 0.95, 1.0, 1.15, 1.2, 1.1, 1.05, 0.85, 1.0],
   gen: [0.9, 0.9, 0.95, 1.05, 1.0, 1.05, 1.15, 1.15, 0.95, 0.95, 0.9, 1.1],
 };
+// The same for Israel outside holiday periods, used when exact dates are known: the
+// holiday windows (IL_HOLIDAYS) then add their own factor. July and August keep the
+// summer school holiday.
+export const ORIGIN_BASE = { IL: [0.9, 0.85, 0.95, 0.95, 0.95, 1.0, 1.15, 1.2, 0.95, 0.95, 0.85, 0.95] };
 
 // Getting from home to the departure airport. Prices in `cur`.
 // train: round trip per person · park: per car per day · valet: per car up to 5 days,
@@ -105,4 +112,42 @@ export const GENERIC_ATT = [
   ['g_show', 'Show or concert', 'מופע או קונצרט', 60, 40, 'show'],
   ['g_fun', 'Theme park or water park', 'פארק שעשועים או פארק מים', 60, 50, 'fun'],
   ['g_spa', 'Spa or thermal baths', 'ספא או מרחצאות', 40, 25, 'fun'],
+];
+
+// ───────── costs people forget ─────────
+// Foreign-currency card fee (% of what you pay abroad in another currency) by home country.
+// Israel: most bank credit cards charge 3% (Bank of Israel, end of 2025); some cards 0–2.5%.
+export const CARD_FEE = { IL: 3, gen: 2 };
+export const CARD_FEE_CHOICES = [0, 1, 2, 2.5, 3];
+
+// Usual tip, % of restaurant bills and taxi fares. Country first, then region.
+export const TIPS = {
+  US: 20, CA: 18, MX: 12, IL: 12, GB: 10, IE: 10, JP: 0, KR: 0, CN: 0, TW: 0, HK: 5, SG: 0,
+  AU: 5, NZ: 5, AE: 10, EG: 12, MA: 10, TH: 8, VN: 5, IN: 10,
+  reg: { eu: 7, me: 10, af: 10, as: 5, na: 18, la: 10, oc: 5 },
+};
+// Share of the daily food budget spent where tipping applies: [budget, moderate, splurge].
+export const TIP_SHARE = [0.3, 0.75, 0.95];
+
+// Food and drink at the two airports, per person per direction, in `cur`.
+export const AIRPORT_FOOD = { IL: { cur: 'ILS', p: 70 }, gen: { cur: 'USD', p: 15 } };
+
+// Pet care at home per pet per day (dog boarding), in `cur`. Israel 2025: home boarding
+// 80–100 ₪, kennel hotel 100–120 ₪ (Midrag).
+export const PET = { IL: { cur: 'ILS', p: 95 }, gen: { cur: 'USD', p: 40 } };
+
+// Left-luggage on the last day, per bag, USD at price level 100.
+export const LUGGAGE_STORE = 10;
+
+// Winter-sports extension to travel insurance, per person per day, in `cur`
+// (TheMarker comparison, 2026: from about $64 for 10 days).
+export const SKI_INS = { IL: { cur: 'USD', p: 6.4 }, gen: { cur: 'USD', p: 6 } };
+
+// School holidays and festivals in Israel push up fares from Israel. Hebrew-calendar windows
+// [month, first day, month, last day] and the fare factor, checked against each trip date.
+export const IL_HOLIDAYS = [
+  { id: 'pesach', from: ['Nisan', 8], to: ['Nisan', 22], f: 1.35 },
+  { id: 'tishrei', from: ['Elul', 28], to: ['Tishri', 24], f: 1.3 },
+  { id: 'hanukkah', from: ['Kislev', 25], to: ['Tevet', 3], f: 1.12 },
+  { id: 'shavuot', from: ['Sivan', 4], to: ['Sivan', 7], f: 1.1 },
 ];

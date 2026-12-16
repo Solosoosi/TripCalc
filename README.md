@@ -10,8 +10,8 @@ attractions.
 ## What it does
 
 **Plan a trip.** Pick where you leave from, where you go, who travels (adults, seniors, children,
-infants), how many nights and which month. Every cost is estimated, and every estimate can be
-replaced with a price you found, in any currency:
+infants), how many nights, and either a month or your exact departure date. Every cost is estimated,
+and every estimate can be replaced with a price you found, in any currency:
 
 - **Flights:** real airline prices for Israel to Athens (Wizz Air, SKY express, Aegean, Blue Bird,
   Air Haifa, Arkia, Israir, El Al Lite and Classic), and fare types everywhere else, priced by
@@ -28,8 +28,21 @@ replaced with a price you found, in any currency:
   tours), filters by type, and your own additions.
 - **Insurance, phone and entry:** travel insurance (senior rates included), eSIM or roaming, and
   visa or entry fees such as ESTA, the UK ETA or ETA-IL.
+- **Costs people forget:** the foreign-currency fee on your card (3% on most Israeli cards), tips
+  at the local rate (20% in the USA, 0 in Japan), US and Canadian sales tax, which is not in the
+  menu price, food at the airport, a pet boarding kennel at home, luggage storage on the last day,
+  and ski insurance.
 - **Extras:** shopping, any other cost (in total, per person, per day or per person per day) and a
   buffer for surprises.
+
+**Exact dates.** Pick a departure date and the calculator knows the day of the week, the return
+date, how far ahead you are booking, and Israeli holidays: flights from Israel cost more over
+Pesach (about +35%), the Tishrei holidays (+30%), Hanukkah and Shavuot. It warns you, and suggests a
+cheaper date within two weeks.
+
+**Get a full price quote:** a table of every item, how it is worked out (for example 2 adults × 4
+nights × ₪9 city tax), whether you pay it before you go or there, the amount in local money, and the
+sources the prices come from with the date they were checked. Print it or save it as a PDF.
 
 **See the total** on a boarding-pass summary: total, per person and per day, a breakdown by
 category, what you pay before you go and what you spend there (also in local money), a budget
@@ -75,16 +88,26 @@ All prices are **estimates**. Real prices change every day, so check before you 
 - **Athens from Israel** follows the research notes behind the original calculator: airline prices
   and bag fees per airline, Ben Gurion train and parking prices, the Athens airport metro, bus, taxi
   and 3-day tourist ticket, food levels, attraction tickets, insurance and eSIM prices. With the
-  default choices (2 adults, 4 nights in July, Arkia, carry-on trolleys) the total before lodging is
-  about 5,600 ₪, as in the original.
+  default choices (2 adults, 4 nights in July, Arkia, carry-on trolleys) and the forgotten costs
+  turned off, the total before lodging is about 5,600 ₪, as in the original.
 - **Other cities** use estimates of typical 2025–2026 prices in the local currency, not live quotes:
   food per day, hotels per night (averaged over the year, then adjusted for the month), public
   transport and passes, airport transfers, car rental, city tax and attractions. Replace any of them
   on the page with a price you found, or correct them in `assets/js/data/cities.js`.
+- **Checked against 2025–2026 prices** in December 2026, for the cities most people fly to from
+  Israel (Athens, Paris, Rome, Barcelona, London, Amsterdam, Prague, Budapest, Vienna, Lisbon,
+  Dubai, Bangkok, New York, Larnaca, Tbilisi): transport fares and passes, airport trains, main
+  attractions and city taxes. Flight prices from Israel were calibrated to published average
+  fares (for example about $190 to Larnaca, $260 to Athens, $290 to Budapest). Each quote lists its
+  sources; they are kept in `assets/js/data/sources.js`.
+- **Costs people forget** use published figures: Israeli card foreign-currency fees (3% on most
+  cards, 0–2.5% on some), the ESTA ($40 since September 2025), the UK ETA (£16), Japan's departure
+  tax (¥3,000 from July 2026), Ben Gurion parking (50 ₪ a day in the economy lot), kennel prices
+  (80–120 ₪ a day) and tipping customs by country.
 - **Countries without city data** are estimated from a tourist price level (USA = 100) and the main
   city's airport.
 - **Flights** without airline data: a distance-based round-trip fare, adjusted for the season at the
-  destination, holiday demand at home, the home market (flights from Israel cost more) and the fare
+  destination, holiday demand at home (by the Hebrew calendar when you give a date), the home market (flights from Israel cost more) and the fare
   type. A trip under 250 km counts a train or bus instead.
 - **Exchange rates** load live from [Exchange Rate API](https://www.exchangerate-api.com) (with
   [Frankfurter](https://frankfurter.dev) as a backup) and are cached for 12 hours. If neither
@@ -110,8 +133,9 @@ link carries the trip inside the link itself.
 | `assets/js/i18n.js` | English and Hebrew text |
 | `assets/js/data/countries.js` | Every country: currency, region, price level, main airport |
 | `assets/js/data/cities.js` | City prices and attractions; the format is described at the top |
-| `assets/js/data/presets.js` | Airlines, fare types, seasons, airport, insurance and phone presets |
+| `assets/js/data/presets.js` | Airlines, fare types, seasons, Israeli holidays, airport, insurance, phone, tipping and card-fee presets |
 | `assets/js/data/rates.js` | Built-in exchange rates |
+| `assets/js/data/sources.js` | Where the prices come from, and when they were checked |
 | `tests/model.test.mjs` | Tests for the cost engine |
 
 To add a city, copy an entry in `assets/js/data/cities.js` and change its prices; the comment at

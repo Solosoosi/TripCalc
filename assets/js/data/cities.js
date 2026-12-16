@@ -1,5 +1,7 @@
 // Detailed data for popular destinations. Prices are in the city's price currency
 // (cur, or the country currency when cur is absent), as of 2025–2026, and are estimates.
+// Cities with a source list in sources.js were checked against 2025–2026 published prices
+// in December 2026.
 // The Athens entry follows the research notes in the project brief.
 //
 // food: per person per day [budget, moderate, splurge]
@@ -11,6 +13,7 @@
 //       options: cap (people per vehicle), rt (price covers both ways), cov (days of city
 //       transport included), en/he (custom label)
 // car:  rental per day · tt: city tax per person per night · ttp: city tax % of the room price
+// stx:  sales tax % that is added at the till and not shown in prices (USA, Canada)
 // visa: default entry fee per traveller [amount, currency, hint key, amount for Israeli passports]
 // att:  [id, English, Hebrew, adult, child (2–17), category, selected by default, {g: group size}]
 //       g = the price is per group/boat/car of up to g people instead of per person
@@ -101,9 +104,9 @@ export const CITIES = [
   ["tro","Troodos & Kykkos day trip","טיול יום להרי טרודוס ולמנזר קיקוס",55,35,"trip"]]},
 // ───────────── Italy ─────────────
 {id:"rom",cc:"IT",en:"Rome",he:"רומא",iata:"FCO",ll:[41.80,12.25],pl:85,
- food:[30,55,110],stay:[40,100,180,360,150],tr:{one:1.5,day:7,taxi:45,passes:[[2,12.5],[3,18],[7,24]]},
+ food:[30,55,110],stay:[40,100,180,360,150],tr:{one:1.5,day:6,taxi:45,passes:[[1,8.5],[2,15],[3,22],[7,29]]},
  ap:[["express",14,"p",{en:"Leonardo Express train",he:"רכבת לאונרדו אקספרס"}],["bus",7,"p"],["taxi",55,"v",{cap:4}]],
- car:45,tt:6,
+ car:45,tt:7.5,
  att:[["col","Colosseum, Forum & Palatine","הקולוסיאום, הפורום והפלטינוס",18,0,"site",1],
   ["vat","Vatican Museums & Sistine Chapel","מוזיאוני הוותיקן והקפלה הסיסטינית",25,13,"museum",1],
   ["stp","St. Peter's Basilica","בזיליקת פטרוס הקדוש",0,0,"site"],
@@ -159,10 +162,10 @@ export const CITIES = [
   ["ama","Amalfi Coast day tour","טיול יום לחוף אמלפי",100,70,"trip"]]},
 // ───────────── France ─────────────
 {id:"par",cc:"FR",en:"Paris",he:"פריז",iata:"CDG",ll:[49.01,2.55],pl:100,
- food:[35,65,130],stay:[45,130,230,480,190],tr:{one:2.5,day:7.5,taxi:45,passes:[[7,36.6]]},
- ap:[["train",13,"p",{en:"RER B train",he:"רכבת RER B"}],["bus",16.6,"p",{en:"Roissybus",he:"רואסיבוס"}],["taxi",60,"v",{cap:4}]],
- car:50,tt:6,
- att:[["eif","Eiffel Tower (summit, lift)","מגדל אייפל (פסגה, מעלית)",35,14,"view",1],
+ food:[35,65,130],stay:[45,130,230,480,190],tr:{one:2.55,day:7.65,taxi:45,passes:[[7,36.6]]},
+ ap:[["train",14,"p",{en:"RER B train",he:"רכבת RER B"}],["bus",16.6,"p",{en:"Roissybus",he:"רואסיבוס"}],["taxi",60,"v",{cap:4}]],
+ car:50,tt:5.2,
+ att:[["eif","Eiffel Tower (summit, lift)","מגדל אייפל (פסגה, מעלית)",36.7,18.4,"view",1],
   ["lou","Louvre (non-EU price)","הלובר (מחיר לתושבי חוץ לאיחוד)",32,0,"museum",1],
   ["ors","Musée d'Orsay","מוזיאון ד׳אורסה",16,0,"museum"],
   ["ver","Palace of Versailles","ארמון ורסאי",32,0,"trip"],
@@ -185,8 +188,8 @@ export const CITIES = [
 // ───────────── Spain & Portugal ─────────────
 {id:"bcn",cc:"ES",en:"Barcelona",he:"ברצלונה",iata:"BCN",ll:[41.30,2.08],pl:88,
  food:[30,55,110],stay:[40,110,190,380,160],tr:{one:2.65,day:5,taxi:40},
- ap:[["metro",5.8,"p"],["bus",7.25,"p",{en:"Aerobús",he:"איירובוס"}],["taxi",39,"v",{cap:4}]],
- car:45,tt:6,
+ ap:[["metro",5.8,"p"],["bus",7.75,"p",{en:"Aerobús",he:"איירובוס"}],["taxi",39,"v",{cap:4}]],
+ car:45,tt:7.5,
  att:[["sag","Sagrada Família","סגרדה פמיליה",26,0,"site",1],
   ["gue","Park Güell","פארק גואל",18,13,"site",1],
   ["bat","Casa Batlló","קאסה בטיו",35,25,"site"],
@@ -231,14 +234,14 @@ export const CITIES = [
   ["dou","Douro Valley day tour","טיול יום לעמק הדורו",100,60,"trip"]]},
 // ───────────── UK & Ireland ─────────────
 {id:"lon",cc:"GB",en:"London",he:"לונדון",iata:"LHR",ll:[51.47,-0.45],pl:108,
- food:[30,55,110],stay:[38,110,190,380,170],tr:{one:2.9,day:8.9,taxi:60,passes:[[7,44.7]]},
- ap:[["metro",5.6,"p",{en:"Piccadilly line (Tube)",he:"קו פיקדילי (רכבת תחתית)"}],["train",13.3,"p",{en:"Elizabeth line",he:"קו אליזבת"}],
-     ["express",25,"p",{en:"Heathrow Express",he:"הית׳רו אקספרס"}],["taxi",90,"v",{cap:4}]],
+ food:[30,55,110],stay:[38,110,190,380,170],tr:{one:3,day:8.9,taxi:60,passes:[[7,44.7]]},
+ ap:[["metro",5.6,"p",{en:"Piccadilly line (Tube)",he:"קו פיקדילי (רכבת תחתית)"}],["train",15.5,"p",{en:"Elizabeth line",he:"קו אליזבת"}],
+     ["express",26,"p",{en:"Heathrow Express",he:"הית׳רו אקספרס"}],["taxi",90,"v",{cap:4}]],
  car:50,visa:[16,"GBP","uketa"],
  att:[["bm","British Museum","המוזיאון הבריטי",0,0,"museum",1],
   ["ng","National Gallery","הגלריה הלאומית",0,0,"museum"],
-  ["tow","Tower of London","מצודת לונדון",35,17,"site",1],
-  ["eye","London Eye","גלגל לונדון איי",35,30,"view",1],
+  ["tow","Tower of London","מצודת לונדון",37,18.5,"site",1],
+  ["eye","London Eye","גלגל לונדון איי",29,26,"view",1],
   ["wab","Westminster Abbey","מנזר וסטמינסטר",30,13,"site"],
   ["spc","St Paul's Cathedral","קתדרלת סנט פול",26,11,"site"],
   ["sha","The Shard viewing platform","תצפית השארד",35,28,"view"],
@@ -270,10 +273,10 @@ export const CITIES = [
   ["moh","Cliffs of Moher day trip","טיול יום לצוקי מוהר",70,55,"trip"]]},
 // ───────────── Benelux, Germany, Alps ─────────────
 {id:"ams",cc:"NL",en:"Amsterdam",he:"אמסטרדם",iata:"AMS",ll:[52.31,4.76],pl:108,
- food:[30,58,115],stay:[45,140,230,450,200],tr:{one:3.4,day:9.5,taxi:50,passes:[[2,16],[3,22]]},
+ food:[30,58,115],stay:[45,140,230,450,200],tr:{one:3.4,day:10,taxi:50,passes:[[2,16],[3,21.5]]},
  ap:[["train",6.2,"p"],["taxi",55,"v",{cap:4}]],car:55,ttp:12.5,
  att:[["rij","Rijksmuseum","הרייקסמוזיאום",25,0,"museum",1],
-  ["vgm","Van Gogh Museum","מוזיאון ון גוך",22,0,"museum",1],
+  ["vgm","Van Gogh Museum","מוזיאון ון גוך",25,0,"museum",1],
   ["afh","Anne Frank House","בית אנה פרנק",16,7,"museum",1],
   ["can","Canal cruise","שייט בתעלות",19,10,"tour",1],
   ["ada","A'DAM Lookout","תצפית A'DAM",18,10,"view"],
@@ -318,7 +321,7 @@ export const CITIES = [
 {id:"vie",cc:"AT",en:"Vienna",he:"וינה",iata:"VIE",ll:[48.11,16.57],pl:90,
  food:[28,52,105],stay:[35,100,165,320,140],tr:{one:3.2,day:8,taxi:40,passes:[[2,14.1],[3,17.1]]},
  ap:[["train",4.4,"p",{en:"S7 train",he:"רכבת S7"}],["express",14.9,"p",{en:"CAT express train",he:"רכבת CAT"}],["taxi",45,"v",{cap:4}]],
- car:48,ttp:3.2,
+ car:48,ttp:5,
  att:[["sch","Schönbrunn Palace (Grand Tour)","ארמון שנברון (סיור מלא)",32,22,"site",1],
   ["hof","Hofburg & Sisi Museum","ארמון הופבורג ומוזיאון סיסי",19.5,12,"site"],
   ["bel","Upper Belvedere","הבלוודר העליון",17.5,0,"museum",1],
@@ -341,8 +344,8 @@ export const CITIES = [
   ["jun","Jungfraujoch day trip","טיול יום ליונגפראויוך",260,130,"trip"]]},
 // ───────────── Central & Eastern Europe ─────────────
 {id:"prg",cc:"CZ",en:"Prague",he:"פראג",iata:"PRG",ll:[50.10,14.26],pl:65,
- food:[550,1000,2000],stay:[600,1700,2900,5800,2400],tr:{one:30,day:120,taxi:700,passes:[[3,330]]},
- ap:[["bus",46,"p",{en:"Bus + metro",he:"אוטובוס + מטרו"}],["bus",100,"p",{en:"Airport Express bus",he:"אוטובוס אקספרס לשדה"}],["taxi",650,"v",{cap:4}]],
+ food:[550,1000,2000],stay:[600,1700,2900,5800,2400],tr:{one:36,day:130,taxi:700,passes:[[3,340]]},
+ ap:[["bus",46,"p",{en:"Bus + metro",he:"אוטובוס + מטרו"}],["bus",200,"p",{en:"Airport Express bus",he:"אוטובוס אקספרס לשדה"}],["taxi",650,"v",{cap:4}]],
  car:1100,tt:50,
  att:[["cas","Prague Castle","טירת פראג",450,225,"site",1],
   ["clk","Old Town Hall & Astronomical Clock tower","בית העירייה העתיק ומגדל השעון האסטרונומי",300,200,"view",1],
@@ -354,9 +357,9 @@ export const CITIES = [
   ["kut","Kutná Hora day trip","טיול יום לקוטנה הורה",450,250,"trip"],
   ["kru","Český Krumlov day tour","טיול יום לצ׳סקי קרומלוב",1500,1000,"trip"]]},
 {id:"bud",cc:"HU",en:"Budapest",he:"בודפשט",iata:"BUD",ll:[47.44,19.26],pl:60,
- food:[8500,16500,33000],stay:[11000,30000,52000,105000,42000],tr:{one:450,day:2500,taxi:9000,passes:[[3,5500],[7,6500]]},
+ food:[8500,16500,33000],stay:[11000,30000,52000,105000,42000],tr:{one:500,day:2600,taxi:9000,passes:[[3,5750],[7,6800]]},
  ap:[["bus",2200,"p",{en:"Bus 100E",he:"אוטובוס 100E"}],["taxi",11500,"v",{cap:4}]],car:15000,ttp:4,
- att:[["sze","Széchenyi thermal bath","מרחצאות סצ׳ני",13000,10000,"fun",1],
+ att:[["sze","Széchenyi thermal bath","מרחצאות סצ׳ני",13900,13900,"fun",1],
   ["par","Hungarian Parliament tour","סיור בבניין הפרלמנט",14000,7000,"site",1],
   ["fis","Fisherman's Bastion & Buda Castle","מבצר הדייגים וטירת בודה",1500,750,"view",1],
   ["cru","Danube river cruise","שייט על הדנובה",6000,3500,"tour"],
@@ -817,7 +820,7 @@ export const CITIES = [
 // ───────────── Asia ─────────────
 {id:"bkk",cc:"TH",en:"Bangkok",he:"בנגקוק",iata:"BKK",ll:[13.69,100.75],pl:45,
  food:[500,1000,2200],stay:[350,1100,2200,5000,1800],tr:{one:40,day:150,taxi:500},
- ap:[["train",45,"p",{en:"Airport Rail Link",he:"רכבת איירפורט רייל לינק"}],["taxi",400,"v",{cap:4}]],car:1200,
+ ap:[["train",45,"p",{en:"Airport Rail Link",he:"רכבת איירפורט רייל לינק"}],["taxi",450,"v",{cap:4}]],car:1200,
  att:[["gpa","Grand Palace & Wat Phra Kaew","הארמון הגדול ומקדש הבודהה האזמרגד",500,0,"site",1],
   ["pho","Wat Pho","מקדש וואט פו",300,0,"site",1],
   ["aru","Wat Arun","מקדש וואט ארון",200,0,"site"],
@@ -1058,10 +1061,10 @@ export const CITIES = [
   ["chi","Chimgan mountains day trip","טיול יום להרי צ׳ימגן",600000,400000,"trip"]]},
 // ───────────── North America ─────────────
 {id:"nyc",cc:"US",en:"New York",he:"ניו יורק",iata:"JFK",ll:[40.64,-73.78],pl:125,
- food:[40,80,160],stay:[55,180,300,600,260],tr:{one:2.9,day:8.7,taxi:70,passes:[[7,34]]},
- ap:[["train",11.4,"p",{en:"AirTrain + subway",he:"איירטריין + רכבת תחתית"}],["taxi",90,"v",{cap:4}]],
- car:80,tt:2,ttp:14.75,visa:[40,"USD","esta"],
- att:[["emp","Empire State Building","האמפייר סטייט בילדינג",48,42,"view",1],
+ food:[40,80,160],stay:[55,180,300,600,260],tr:{one:3,day:9,taxi:70,passes:[[7,35]]},
+ ap:[["train",11.75,"p",{en:"AirTrain + subway",he:"איירטריין + רכבת תחתית"}],["taxi",90,"v",{cap:4}]],
+ stx:8.875,car:80,tt:2,ttp:14.75,visa:[40,"USD","esta"],
+ att:[["emp","Empire State Building","האמפייר סטייט בילדינג",44,38,"view",1],
   ["lib","Statue of Liberty & Ellis Island ferry","פסל החירות ואליס איילנד",25,15,"site",1],
   ["met","The Met museum","מוזיאון המטרופוליטן",30,0,"museum",1],
   ["bro","Broadway show","מחזמר בברודוויי",140,140,"show",1],
@@ -1077,7 +1080,7 @@ export const CITIES = [
 {id:"lax",cc:"US",en:"Los Angeles",he:"לוס אנג׳לס",iata:"LAX",ll:[33.94,-118.41],pl:120,
  food:[40,75,150],stay:[45,160,260,520,230],tr:{one:1.75,day:5,taxi:70,passes:[[7,18]]},
  ap:[["bus",9.75,"p",{en:"FlyAway bus",he:"אוטובוס פליי-אוויי"}],["taxi",55,"v",{cap:4}]],
- car:70,ttp:15.5,visa:[40,"USD","esta"],
+ stx:9.5,car:70,ttp:15.5,visa:[40,"USD","esta"],
  att:[["uni","Universal Studios Hollywood","יוניברסל סטודיוס הוליווד",139,133,"fun",1],
   ["gri","Griffith Observatory","מצפה הכוכבים גריפית׳",0,0,"view",1],
   ["get","Getty Center","מרכז גטי",0,0,"museum",1],
@@ -1090,7 +1093,7 @@ export const CITIES = [
 {id:"mia",cc:"US",en:"Miami",he:"מיאמי",iata:"MIA",ll:[25.80,-80.29],pl:115,season:"trop",
  food:[40,75,150],stay:[45,160,260,520,220],tr:{one:2.25,day:5.65,taxi:60},
  ap:[["train",2.25,"p",{en:"Metrorail",he:"מטרוריל"}],["taxi",37,"v",{cap:4}]],
- car:60,ttp:13,visa:[40,"USD","esta"],
+ stx:7,car:60,ttp:13,visa:[40,"USD","esta"],
  att:[["sob","South Beach & Art Deco district","סאות׳ ביץ׳ ורובע הארט דקו",0,0,"nature",1],
   ["eve","Everglades airboat tour","שיט בסירת מדחף באוורגליידס",55,40,"nature",1],
   ["wyn","Wynwood Walls","קירות ווינווד",12,0,"site",1],
@@ -1101,7 +1104,7 @@ export const CITIES = [
   ["key","Key West day trip","טיול יום לקי ווסט",110,80,"trip"]]},
 {id:"las",cc:"US",en:"Las Vegas",he:"לאס וגאס",iata:"LAS",ll:[36.08,-115.15],pl:110,
  food:[40,75,150],stay:[40,110,190,400,170],tr:{one:6,day:8,taxi:60},
- ap:[["taxi",30,"v",{cap:4}]],car:60,tt:22,ttp:13.4,visa:[40,"USD","esta"],
+ ap:[["taxi",30,"v",{cap:4}]],stx:8.375,car:60,tt:22,ttp:13.4,visa:[40,"USD","esta"],
  att:[["bel","Bellagio fountains","מזרקות הבלאג׳יו",0,0,"show",1],
   ["can","Grand Canyon West & Skywalk day trip","טיול יום לגרנד קניון ווסט ולסקייווק",230,200,"trip",1],
   ["cir","Cirque du Soleil show","מופע סירק דו סוליי",150,150,"show",1],
@@ -1113,7 +1116,7 @@ export const CITIES = [
   ["fre","Fremont Street Experience","רחוב פרמונט",0,0,"show"]]},
 {id:"mco",cc:"US",en:"Orlando",he:"אורלנדו",iata:"MCO",ll:[28.43,-81.31],pl:110,
  food:[40,75,150],stay:[40,120,200,420,180],tr:{one:2,day:10,taxi:50},
- ap:[["shuttle",25,"p"],["taxi",50,"v",{cap:4}]],car:60,ttp:12.5,visa:[40,"USD","esta"],
+ ap:[["shuttle",25,"p"],["taxi",50,"v",{cap:4}]],stx:6.5,car:60,ttp:12.5,visa:[40,"USD","esta"],
  att:[["mk","Disney Magic Kingdom (1 day)","דיסני מג׳יק קינגדום (יום אחד)",165,160,"fun",1],
   ["epc","EPCOT (1 day)","אפקוט (יום אחד)",150,145,"fun"],
   ["uni","Universal Studios Florida (1 day)","יוניברסל סטודיוס פלורידה (יום אחד)",165,160,"fun",1],
@@ -1125,7 +1128,7 @@ export const CITIES = [
 {id:"sfo",cc:"US",en:"San Francisco",he:"סן פרנסיסקו",iata:"SFO",ll:[37.62,-122.38],pl:125,
  food:[40,80,160],stay:[45,160,270,550,240],tr:{one:3,day:10,taxi:70,passes:[[3,31],[7,41]]},
  ap:[["train",11,"p",{en:"BART train",he:"רכבת BART"}],["taxi",55,"v",{cap:4}]],
- car:70,ttp:16,visa:[40,"USD","esta"],
+ stx:8.625,car:70,ttp:16,visa:[40,"USD","esta"],
  att:[["alc","Alcatraz Island tour","סיור באי אלקטרז",47,29,"site",1],
   ["ggb","Golden Gate Bridge bike ride","רכיבת אופניים על גשר שער הזהב",40,30,"nature",1],
   ["cab","Cable car ride","נסיעה בקרונית הכבלים",8,8,"tour",1],
@@ -1138,7 +1141,7 @@ export const CITIES = [
 {id:"yyz",cc:"CA",en:"Toronto",he:"טורונטו",iata:"YYZ",ll:[43.68,-79.63],pl:95,
  food:[45,85,170],stay:[50,170,280,550,230],tr:{one:3.3,day:10,taxi:60,passes:[[1,13.5]]},
  ap:[["train",12.35,"p",{en:"UP Express train",he:"רכבת UP אקספרס"}],["taxi",65,"v",{cap:4}]],
- car:75,ttp:19,visa:[7,"CAD","caeta"],
+ stx:13,car:75,ttp:19,visa:[7,"CAD","caeta"],
  att:[["nia","Niagara Falls day trip with boat","טיול יום למפלי הניאגרה כולל שייט",120,90,"trip",1],
   ["cnt","CN Tower","מגדל CN",48,35,"view",1],
   ["rom","Royal Ontario Museum","המוזיאון המלכותי של אונטריו",26,16,"museum"],
@@ -1150,7 +1153,7 @@ export const CITIES = [
 {id:"yvr",cc:"CA",en:"Vancouver",he:"ונקובר",iata:"YVR",ll:[49.19,-123.18],pl:98,
  food:[45,85,170],stay:[55,180,300,580,250],tr:{one:3.35,day:11.75,taxi:60},
  ap:[["train",9.5,"p",{en:"Canada Line",he:"קו קנדה"}],["taxi",40,"v",{cap:4}]],
- car:75,ttp:16,visa:[7,"CAD","caeta"],
+ stx:12,car:75,ttp:16,visa:[7,"CAD","caeta"],
  att:[["cap","Capilano Suspension Bridge","גשר התלוי קפילאנו",72,38,"nature",1],
   ["sta","Stanley Park seawall bike ride","רכיבה על הטיילת של פארק סטנלי",15,10,"nature",1],
   ["gro","Grouse Mountain Skyride","רכבל הר גראוס",85,45,"view"],

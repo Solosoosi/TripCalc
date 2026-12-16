@@ -96,14 +96,16 @@ export function currencySymbol(cur, locale) {
 export function CurrencySelect({ value, onChange, first = [], t, label, cls = '', named }) {
   const top = [...new Set([value, ...first, 'USD', 'EUR'])].filter((c) => c in FALLBACK_RATES);
   const rest = ALL_CURRENCIES.filter((c) => !top.includes(c));
-  const text = (c) => {
+  const text = (c, main) => {
     if (!named) return c;
     const sym = currencySymbol(c, t.locale);
+    // Hebrew readers know the currencies by name ("שקל חדש"), not by ISO code.
+    if (t.lang === 'he' && main) return sym && sym !== c ? `${sym} ${t.currency(c)}` : t.currency(c);
     return sym && sym !== c ? `${c} ${sym}` : c;
   };
   return html`<select class=${'cur-select ' + cls} aria-label=${label || t('ui.currency')} value=${value}
       onChange=${(e) => onChange(e.target.value)}>
-    ${top.map((c) => html`<option key=${c} value=${c} title=${t.currency(c)}>${text(c)}</option>`)}
+    ${top.map((c) => html`<option key=${c} value=${c} title=${t.currency(c)}>${text(c, true)}</option>`)}
     <optgroup label=${t('ui.more')}>
       ${rest.map((c) => html`<option key=${c} value=${c} title=${t.currency(c)}>${text(c)}</option>`)}
     </optgroup>
