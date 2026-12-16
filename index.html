@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TripCalc · Trip cost calculator</title>
+<meta name="description" content="Work out what a trip really costs: flights, bags, the ride to the airport, lodging, food, attractions, insurance and more. Any country, any currency, in English and Hebrew.">
+<meta name="theme-color" content="#0f1b33">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TripCalc · Trip cost calculator">
+<meta property="og:description" content="Flights, bags, hotel, food, attractions and the small stuff. Any country, in your currency.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/app.css">
+<script>
+  // Set the theme and language before the first paint, so the page does not flash.
+  (function () {
+    var d = document.documentElement;
+    try {
+      var th = JSON.parse(localStorage.getItem('tripcalc:theme') || 'null');
+      if (th !== 'light' && th !== 'dark') th = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.setAttribute('data-theme', th);
+      var lg = JSON.parse(localStorage.getItem('tripcalc:lang') || 'null');
+      if (lg !== 'he' && lg !== 'en') {
+        var list = navigator.languages || [navigator.language || ''];
+        lg = 'en';
+        for (var i = 0; i < list.length; i++) {
+          var l = String(list[i]).toLowerCase();
+          if (l.indexOf('he') === 0 || l.indexOf('iw') === 0) { lg = 'he'; break; }
+        }
+      }
+      d.lang = lg;
+      d.dir = lg === 'he' ? 'rtl' : 'ltr';
+    } catch (e) { /* storage blocked: keep the defaults */ }
+  })();
+</script>
+<script type="module" src="assets/js/app.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="boot">TripCalc…</div>
+  <noscript><div class="noscript"><h1>TripCalc</h1><p>This calculator needs JavaScript. Please turn it on and reload the page.</p><p dir="rtl" lang="he">המחשבון צריך JavaScript. אפשר להפעיל אותו ולטעון את העמוד מחדש.</p></div></noscript>
+</div>
+</body>
+</html>
