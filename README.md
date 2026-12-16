@@ -77,9 +77,10 @@ All prices are **estimates**. Real prices change every day, so check before you 
   and 3-day tourist ticket, food levels, attraction tickets, insurance and eSIM prices. With the
   default choices (2 adults, 4 nights in July, Arkia, carry-on trolleys) the total before lodging is
   about 5,600 ₪, as in the original.
-- **Other cities** use typical published prices from 2025 and 2026 in the local currency: food per
-  day, hotels per night (averaged over the year, then adjusted for the month), public transport and
-  passes, airport transfers, car rental, city tax and attractions.
+- **Other cities** use estimates of typical 2025–2026 prices in the local currency, not live quotes:
+  food per day, hotels per night (averaged over the year, then adjusted for the month), public
+  transport and passes, airport transfers, car rental, city tax and attractions. Replace any of them
+  on the page with a price you found, or correct them in `assets/js/data/cities.js`.
 - **Countries without city data** are estimated from a tourist price level (USA = 100) and the main
   city's airport.
 - **Flights** without airline data: a distance-based round-trip fare, adjusted for the season at the
